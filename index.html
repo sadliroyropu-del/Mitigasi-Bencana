@@ -3,446 +3,317 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>VR Ruang Kelas 3D — Mitigasi Bencana</title>
+<title>VR Ruang Kelas 3D Roblox — Mitigasi Bencana</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
-:root{--cream:#f5f0e6;--sage:#cbd5c0;--wood:#c89d74;--emerald:#059669}
-*{box-sizing:border-box}body{margin:0;background:#17231f;color:var(--cream);font-family:Inter,system-ui,sans-serif;overflow:hidden}
+*{box-sizing:border-box}body{margin:0;background:#17231f;color:#f5f0e6;font-family:Inter,system-ui,sans-serif;overflow:hidden}
 #scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .glass{background:rgba(22,37,32,.86);backdrop-filter:blur(12px);border:1px solid rgba(203,213,192,.25)}
-button,select{touch-action:manipulation}
-button{transition:transform .15s,background .15s}button:active{transform:scale(.97)}
-#hud{position:fixed;top:10px;left:10px;right:10px;z-index:5;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button,select{touch-action:manipulation}button:active{transform:scale(.97)}
+#hud{position:fixed;top:10px;left:10px;right:10px;z-index:5;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 #credit{font-size:11px;color:#e6dfd1}
 #controls{position:fixed;left:14px;bottom:18px;z-index:5;display:flex;flex-direction:column;gap:8px}
-.move{width:48px;height:42px;border-radius:14px;background:#059669;color:white;font-size:18px;font-weight:800;box-shadow:0 5px 16px #0006}
-#hint{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);z-index:4;font-size:11px;padding:7px 12px;border-radius:20px;white-space:nowrap}
+.move{width:48px;height:42px;border-radius:14px;background:#059669;color:#fff;font-size:18px;font-weight:800;box-shadow:0 5px 16px #0006}
 #intro{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:linear-gradient(135deg,#17231fef,#31463bdf)}
-#intro .panel{max-width:580px;margin:20px;padding:28px;border-radius:24px;text-align:center}
-#info{position:fixed;right:12px;bottom:16px;width:min(330px,calc(100vw - 88px));max-height:42vh;overflow:auto;z-index:5;padding:14px;border-radius:16px;font-size:12px}
+#intro .panel{max-width:560px;margin:20px;padding:26px;border-radius:24px;text-align:center}
+#info{position:fixed;right:12px;bottom:16px;width:min(330px,calc(100vw - 88px));max-height:38vh;overflow:auto;z-index:5;padding:14px;border-radius:16px;font-size:12px}
 #toast{position:fixed;top:88px;left:50%;transform:translateX(-50%);z-index:8;padding:10px 16px;border-radius:14px;display:none;font-size:13px;text-align:center;max-width:90vw}
-@media(max-width:640px){
-  #hud{gap:5px}
-  #hud button,#hud select{font-size:10px;padding:6px 8px}
-  #credit{width:100%}
-  #info{max-height:34vh;bottom:14px}
-  #hint{display:none}
-}
+@media(max-width:640px){#hud button,#hud select{font-size:10px;padding:6px 8px}#credit{width:100%}#info{max-height:33vh;bottom:14px}}
 </style>
 </head>
 <body>
 <canvas id="scene"></canvas>
 <div id="hud" class="glass rounded-2xl p-2">
-  <span class="font-bold text-sm text-emerald-300">KELAS VR • MITIGASI BENCANA</span>
+  <span class="font-bold text-sm text-emerald-300">KELAS VR ROBLOX • MITIGASI BENCANA</span>
   <span id="credit">Dibuat oleh Muhammad Sadli Fahreza, S.Si</span>
   <span class="flex-1"></span>
   <button id="repeat" class="bg-emerald-700 rounded-lg px-3 py-2 text-xs">▶ Ulangi</button>
   <button id="stop" class="bg-slate-700 rounded-lg px-3 py-2 text-xs">■ Hentikan</button>
-  <select id="speed" class="bg-slate-800 rounded-lg px-2 py-2 text-xs">
-    <option value="1">Normal</option>
-    <option value=".8">Lambat</option>
-    <option value="1.2">Cepat</option>
-  </select>
-  <button id="vr" class="bg-emerald-700 rounded-lg px-3 py-2 text-xs">🥽 Mode VR</button>
+  <select id="speed" class="bg-slate-800 rounded-lg px-2 py-2 text-xs"><option value="1">Normal</option><option value=".8">Lambat</option><option value="1.2">Cepat</option></select>
+  <button id="vr" class="bg-emerald-700 rounded-lg px-3 py-2 text-xs">🥽 VR</button>
 </div>
 <div id="controls">
   <button class="move" id="forward" aria-label="Maju">▲</button>
   <button class="move" id="back" aria-label="Mundur">▼</button>
 </div>
-<div id="hint" class="glass">Seret layar untuk melihat • W/A/S/D atau ▲/▼ untuk bergerak • Sentuh objek</div>
 <div id="info" class="glass">
-  <div class="flex items-center justify-between mb-1">
-    <b id="infoTitle" class="text-emerald-300">Selamat datang</b>
-    <button id="closeInfo" class="text-lg leading-none px-1">×</button>
-  </div>
-  <p id="infoText" class="whitespace-pre-line leading-relaxed">Ketuk salah satu kartu bencana di papan tulis depan, atau sentuh Tas Siaga di meja guru untuk mulai belajar!</p>
+  <div class="flex items-center justify-between mb-1"><b id="infoTitle" class="text-emerald-300">Selamat datang</b><button id="closeInfo" class="text-lg leading-none px-1">×</button></div>
+  <p id="infoText" class="whitespace-pre-line leading-relaxed">Ketuk kartu bencana di papan tulis depan, atau sentuh Tas Siaga oranye di meja guru!</p>
   <div id="score" class="mt-2 text-emerald-300 font-bold"></div>
 </div>
 <div id="toast" class="glass"></div>
-<div id="intro">
- <div class="panel glass">
-  <div class="text-5xl mb-3">🌏</div>
-  <h1 class="text-2xl md:text-3xl font-black text-emerald-300 mb-3">Ruang Kelas VR 3D</h1>
+<div id="intro"><div class="panel glass">
+  <div class="text-5xl mb-3">🧱</div>
+  <h1 class="text-2xl md:text-3xl font-black text-emerald-300 mb-2">Ruang Kelas VR 3D</h1>
   <h2 class="text-lg font-semibold mb-3">Edukasi Mitigasi Bencana Alam</h2>
-  <p class="text-sm leading-6 text-slate-200 mb-5">Jelajahi ruang kelas, pilih materi pada papan tulis, dengarkan penjelasan guru, dan praktikkan pengetahuan mitigasi melalui simulasi serta kuis interaktif.</p>
+  <p class="text-sm leading-6 text-slate-200 mb-4">Jelajahi ruang kelas bergaya Roblox, pilih materi pada papan tulis, dengarkan penjelasan guru, dan praktikkan mitigasi melalui simulasi serta kuis interaktif.</p>
   <p class="text-xs text-slate-300 mb-5">Dibuat oleh Muhammad Sadli Fahreza, S.Si</p>
   <button id="start" class="bg-emerald-600 hover:bg-emerald-500 px-7 py-3 rounded-xl font-bold">MASUK KELAS</button>
-  <p class="text-[10px] text-slate-400 mt-4">Gunakan Chrome/Edge terbaru. Geser layar untuk menoleh ke sekeliling kelas.</p>
- </div>
-</div>
-
+</div></div>
 <script>
-(() => {
+(()=>{
 'use strict';
-const canvas = document.getElementById('scene');
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xb8d5dc);
-scene.fog = new THREE.Fog(0xb8d5dc, 18, 42);
+const canvas=document.getElementById('scene'),scene=new THREE.Scene();
+scene.background=new THREE.Color(0x87ceeb);scene.fog=new THREE.Fog(0x87ceeb,26,56);
+const camera=new THREE.PerspectiveCamera(85,innerWidth/innerHeight,.1,100);
+camera.position.set(0,2.45,6.8);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.outputEncoding=THREE.sRGBEncoding;renderer.xr.enabled=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x6b7c65,1.12));
+const sun=new THREE.DirectionalLight(0xfff5dc,1.05);sun.position.set(-7,12,8);sun.castShadow=true;scene.add(sun);
 
-const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 100);
-camera.position.set(0, 1.75, 4.2);
-
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputEncoding = THREE.sRGBEncoding;
-renderer.xr.enabled = true;
-
-scene.add(new THREE.HemisphereLight(0xf5f0e6, 0x66745e, 1.05));
-const sun = new THREE.DirectionalLight(0xfff2d8, 1.0);
-sun.position.set(-5, 9, 6);
-sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
-scene.add(sun);
-
-const mats = {
-  cream: new THREE.MeshStandardMaterial({ color: 0xf5f0e6, roughness: 0.9 }),
-  sage: new THREE.MeshStandardMaterial({ color: 0xcbd5c0, roughness: 0.9 }),
-  wood: new THREE.MeshStandardMaterial({ color: 0xc89d74, roughness: 0.72 }),
-  darkWood: new THREE.MeshStandardMaterial({ color: 0x76533b, roughness: 0.8 }),
-  green: new THREE.MeshStandardMaterial({ color: 0x123f35, roughness: 0.8 }),
-  emerald: new THREE.MeshStandardMaterial({ color: 0x059669, emissive: 0x023b28 }),
-  black: new THREE.MeshStandardMaterial({ color: 0x17191a, roughness: 0.65 }),
-  white: new THREE.MeshStandardMaterial({ color: 0xf7f7f2 }),
-  gold: new THREE.MeshStandardMaterial({ color: 0xd7b56d, metalness: 0.45, roughness: 0.4 })
-};
-
-const box = (w, h, d, mat, x, y, z, parent = scene) => {
-  const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-  o.position.set(x, y, z);
-  o.castShadow = true;
-  o.receiveShadow = true;
-  parent.add(o);
-  return o;
-};
-const cyl = (r1, r2, h, mat, x, y, z, parent = scene) => {
-  const o = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 20), mat);
-  o.position.set(x, y, z);
-  o.castShadow = true;
-  parent.add(o);
-  return o;
-};
-const sphere = (r, mat, x, y, z, parent = scene) => {
-  const o = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 16), mat);
-  o.position.set(x, y, z);
-  o.castShadow = true;
-  parent.add(o);
-  return o;
-};
-
-// Bangunan kelas: 16 x 11 x 6
-box(16, 0.25, 11, mats.wood, 0, -0.125, 0.5);
-for (let i = 0; i < 18; i++) {
-  const line = box(0.018, 0.012, 11, new THREE.MeshStandardMaterial({ color: 0x9b704f }), -7.5 + i * 0.88, 0.005, 0.5);
-  line.receiveShadow = true;
+function studTex(bg,st,rx,ry){
+  const c=document.createElement('canvas');c.width=128;c.height=128;const x=c.getContext('2d');
+  x.fillStyle=bg;x.fillRect(0,0,128,128);x.strokeStyle='rgba(0,0,0,.12)';x.lineWidth=4;x.strokeRect(0,0,128,128);
+  for(const[cx,cy]of[[32,32],[96,32],[32,96],[96,96]]){
+    x.beginPath();x.arc(cx,cy+3,18,0,6.28);x.fillStyle='rgba(0,0,0,.22)';x.fill();
+    x.beginPath();x.arc(cx,cy,18,0,6.28);x.fillStyle=st;x.fill();
+  }
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.encoding=THREE.sRGBEncoding;return t;
 }
-box(16, 6, 0.22, mats.cream, 0, 3, -4.5);
-box(16, 6, 0.22, mats.cream, 0, 3, 6.0);
-box(0.22, 6, 11, mats.cream, -8, 3, 0.75);
-box(0.22, 6, 11, mats.cream, 8, 3, 0.75);
-box(16, 0.25, 11, mats.cream, 0, 6, 0.75);
-for (const z of [-4.36, 5.86]) box(16, 0.9, 0.08, mats.wood, 0, 0.45, z);
-for (const x of [-7.85, 7.85]) box(0.08, 0.9, 11, mats.wood, x, 0.45, 0.75);
+function faceTex(bg='#f5cd30'){
+  const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');
+  x.fillStyle=bg;x.fillRect(0,0,256,256);x.fillStyle='#111';
+  x.beginPath();x.ellipse(98,108,11,16,0,0,6.28);x.ellipse(158,108,11,16,0,0,6.28);x.fill();
+  x.fillStyle='#fff';x.beginPath();x.arc(94,102,4,0,6.28);x.arc(154,102,4,0,6.28);x.fill();
+  x.strokeStyle='#111';x.lineWidth=9;x.lineCap='round';x.beginPath();x.arc(128,134,34,.6,2.5);x.stroke();
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;
+}
+const M=(col,opt={})=>new THREE.MeshStandardMaterial({color:col,...opt});
+const mats={
+  floor:new THREE.MeshStandardMaterial({map:studTex('#c89d74','#d6ac83',22,15),roughness:.65}),
+  wall:new THREE.MeshStandardMaterial({map:studTex('#f3ede0','#fbf7ee',22,7),roughness:.75}),
+  wood:M(0xc89d74),dark:M(0x76533b),green:M(0x123f35),emerald:M(0x059669,{emissive:0x023b28}),
+  black:M(0x1b1d1e),white:M(0xf7f7f2),gold:M(0xf5cd30,{metalness:.3})
+};
+const box=(w,h,d,m,x,y,z,p=scene)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o};
+const cyl=(r1,r2,h,m,x,y,z,p=scene)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,20),m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o};
+
+// Ruang kelas luas 22x15x7m
+box(22,.25,15,mats.floor,0,-.125,1.5);box(22,7,.25,mats.wall,0,3.5,-6);box(22,7,.25,mats.wall,0,3.5,9);
+box(.25,7,15,mats.wall,-11,3.5,1.5);box(.25,7,15,mats.wall,11,3.5,1.5);box(22,.25,15,mats.wall,0,7,1.5);
+for(const z of[-5.85,8.85])box(22,.9,.08,mats.dark,0,.45,z);
+for(const x of[-10.85,10.85])box(.08,.9,15,mats.dark,x,.45,1.5);
 
 // Papan tulis
-box(9.6, 3.0, 0.22, mats.darkWood, 0, 3.55, -4.25);
-box(9.25, 2.65, 0.08, mats.green, 0, 3.58, -4.1);
-box(9.6, 0.12, 0.3, mats.wood, 0, 2.0, -4.0);
+box(11.6,3.4,.22,mats.dark,0,3.7,-5.75);box(11.2,3,.08,mats.green,0,3.73,-5.6);box(11.6,.14,.32,mats.wood,0,1.96,-5.5);
+const makeText=(txt,w,h,o={})=>{
+  const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');
+  x.fillStyle=o.bg||'#123f35';x.fillRect(0,0,1024,512);x.fillStyle=o.col||'#f5f0e6';
+  x.font=`bold ${o.sz||56}px Arial`;x.textAlign='center';x.textBaseline='middle';x.fillText(txt,512,256,950);
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+  return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}));
+};
+const title=makeText('EDUKASI MITIGASI BENCANA',9.6,.56,{sz:58});title.position.set(0,4.92,-5.54);scene.add(title);
 
-const makeText = (text, w, h, opts = {}) => {
-  const c = document.createElement('canvas');
-  c.width = 1024;
-  c.height = 512;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = opts.bg || '#123f35';
-  ctx.fillRect(0, 0, c.width, c.height);
-  ctx.fillStyle = opts.color || '#f5f0e6';
-  ctx.font = `bold ${opts.size || 56}px Arial`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, 512, 256, 950);
-  const t = new THREE.CanvasTexture(c);
-  t.encoding = THREE.sRGBEncoding;
-  const m = new THREE.MeshBasicMaterial({ map: t, transparent: false });
-  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
+// Jendela & pohon kotak ala Roblox
+const windows=[];
+for(let i=0;i<4;i++){
+  const z=-3.4+i*3.2;box(.08,2.4,2.4,mats.dark,-10.84,3.8,z);
+  const sky=new THREE.Mesh(new THREE.PlaneGeometry(2.2,2.2),new THREE.MeshBasicMaterial({color:0x87ceeb}));
+  sky.rotation.y=Math.PI/2;sky.position.set(-10.78,3.8,z);scene.add(sky);windows.push(sky);
+  for(let j=0;j<3;j++){box(.14,.85,.14,mats.dark,-10.68,3.05,z-.7+j*.7);box(.65,.65,.65,M(0x3b8c47),-10.65,3.65,z-.7+j*.7);}
+}
+
+// Karakter Roblox R6 Blocky
+function robloxChar(o={}){
+  const g=new THREE.Group(),sk=M(0xf5cd30,{roughness:.4}),tr=M(o.tr||0x059669),lg=M(o.lg||0x1e3a8a),hr=M(o.hr||0x1c1917);
+  const lL=box(.36,.85,.38,lg,-.19,.425,0,g),rL=box(.36,.85,.38,lg,.19,.425,0,g),ts=box(.76,.88,.4,tr,0,1.29,0,g);
+  if(o.tea){box(.16,.62,.04,mats.white,0,1.38,.21,g);box(.1,.52,.06,M(0xdc2626),0,1.36,.22,g);}
+  const lA=new THREE.Group(),rA=new THREE.Group();lA.position.set(-.57,1.68,0);rA.position.set(.57,1.68,0);g.add(lA,rA);
+  box(.34,.86,.36,sk,0,-.38,0,lA);box(.36,.35,.38,tr,0,-.14,0,lA);
+  box(.34,.86,.36,sk,0,-.38,0,rA);box(.36,.35,.38,tr,0,-.14,0,rA);
+  const hd=new THREE.Group();hd.position.set(0,1.98,0);g.add(hd);
+  const hm=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.48,24),[new THREE.MeshStandardMaterial({map:faceTex(),roughness:.35}),sk,sk]);
+  hm.rotation.y=-Math.PI/2;hm.castShadow=true;hd.add(hm);
+  cyl(.12,.12,.08,sk,0,.27,0,hd);box(.58,.18,.58,hr,0,.24,-.02,hd);box(.58,.32,.14,hr,0,.1,-.24,hd);
+  if(o.tea){box(.2,.13,.04,mats.black,-.13,.04,.27,hd);box(.2,.13,.04,mats.black,.13,.04,.27,hd);box(.08,.03,.04,mats.black,0,.05,.27,hd);}
+  if(o.sit){
+    lL.rotation.x=rL.rotation.x=-Math.PI/2;lL.position.set(-.19,.72,.35);rL.position.set(.19,.72,.35);
+    ts.position.y=1.12;lA.position.y=rA.position.y=1.5;lA.rotation.x=rA.rotation.x=-.65;hd.position.y=1.8;
+  }
+  return{g,lA,rA,hd};
+}
+
+// Meja & kursi siswa + avatar siswa Roblox
+const desks=[];
+for(const z of[-.5,2.5,5.5])for(const x of[-6.8,-3.2,3.2,6.8]){
+  const g=new THREE.Group();g.userData.quiz='desk';scene.add(g);desks.push(g);
+  box(1.4,.08,.72,mats.wood,x,.76,z,g);
+  for(const dx of[-.58,.58])for(const dz of[-.28,.28])box(.07,.72,.07,mats.dark,x+dx,.36,z+dz,g);
+  box(.56,.06,.52,mats.wood,x,.45,z+.58,g);
+  for(const dx of[-.22,.22])for(const dz of[-.2,.2])box(.06,.42,.06,mats.dark,x+dx,.21,z+.58+dz,g);
+  box(.56,.38,.06,mats.wood,x,.78,z+.81,g);
+  for(const dx of[-.22,.22])box(.06,.45,.06,mats.dark,x+dx,.65,z+.81,g);
+}
+const students=[{x:-6.8,z:.08,tr:0x2563eb},{x:-3.2,z:3.08,tr:0xdc2626},{x:3.2,z:.08,tr:0x9333ea},{x:6.8,z:3.08,tr:0x0d9488}].map(s=>{
+  const c=robloxChar({sit:true,tr:s.tr});c.g.position.set(s.x,-.22,s.z);c.g.rotation.y=Math.PI;scene.add(c.g);return c;
+});
+
+// Meja guru, Tas Siaga, Pintu, Jam, Lampu, Guru Roblox
+box(2.2,.12,1,mats.wood,7.2,.82,-3.5);
+for(const x of[6.3,8.1])for(const z of[-3.88,-3.12])box(.09,.76,.09,mats.dark,x,.38,z);
+const bag=new THREE.Group();bag.position.set(7.2,1.18,-3.5);scene.add(bag);
+const org=M(0xef7d24);box(.56,.64,.32,org,0,0,0,bag);const bagTop=box(.6,.12,.36,org,0,.36,0,bag);
+const iNames=['Kotak P3K','Senter LED','Peluit Darurat','Air & Makanan','Dokumen Penting','Radio Portabel'];
+const iDesc=['Pertolongan pertama untuk luka ringan.','Penerangan saat listrik padam.','Memberi tanda & meminta bantuan darurat.','Kebutuhan dasar saat pengungsian.','Simpan dokumen dalam wadah kedap air.','Menerima informasi resmi saat sinyal mati.'];
+const bagItems=iNames.map((_,i)=>{
+  const m=new THREE.Mesh(new THREE.BoxGeometry(.18,.18,.18),M([0xef4444,0xfacc15,0x38bdf8,0x22c55e,0xf8fafc,0xa855f7][i]));
+  m.position.set((i-2.5)*.28,.7,0);m.visible=false;m.userData={idx:i};bag.add(m);return m;
+});
+
+box(1.6,2.9,.12,mats.dark,10.82,1.45,3.8);box(1.35,2.65,.05,M(0x789b83),10.74,1.45,3.8);
+const doorPanel=box(.05,2.6,.95,M(0x4b775f),10.65,1.4,3.8);
+box(1.75,1.25,.12,mats.emerald,10.82,3.8,-.5);
+const mapTxt=makeText('DENAH EVAKUASI',1.6,1.05,{bg:'#e6f2e7',col:'#07543c',sz:80});mapTxt.rotation.y=-Math.PI/2;mapTxt.position.set(10.74,3.8,-.5);scene.add(mapTxt);
+cyl(.46,.46,.12,mats.white,0,5.75,-5.5);box(.025,.28,.025,mats.black,0,5.82,-5.42);box(.22,.025,.025,mats.black,.08,5.72,-5.42);
+for(const x of[-5.5,0,5.5]){cyl(.025,.025,.55,mats.dark,x,6.6,1);box(.42,.36,.42,M(0xffe7a8,{emissive:0x6d4d13}),x,6.3,1);}
+
+const teacher=robloxChar({tea:true,tr:0x1e293b,lg:0x0f172a});
+teacher.g.position.set(7.4,0,-4.65);teacher.g.rotation.y=-.35;teacher.g.scale.setScalar(1.12);scene.add(teacher.g);
+
+// Data 5 Bencana
+const disasters=[
+{name:'Gempa Bumi',sub:'Getaran permukaan bumi',ic:'〰',desc:'Gempa bumi adalah getaran permukaan bumi akibat pelepasan energi tektonik dari dalam bumi.',pre:'Kenali jalur evakuasi, kencangkan lemari, siapkan tas siaga, dan tentukan tempat berlindung kokoh.',during:'Tetap tenang. Lakukan Drop, Cover, Hold On: merunduk, berlindung di bawah meja kokoh, dan berpegangan.',post:'Keluar lewat jalur aman setelah guncangan reda. Waspadai gempa susulan dan jauhi bangunan retak.'},
+{name:'Tsunami',sub:'Gelombang laut besar',ic:'🌊',desc:'Tsunami adalah rangkaian gelombang laut raksasa akibat gempa bawah laut atau longsoran dasar laut.',pre:'Ketahui peta rawan tsunami dan jalur evakuasi menuju dataran tinggi.',during:'Jika gempa kuat terjadi di pesisir, segera lari ke tempat tinggi tanpa menunggu peringatan.',post:'Jangan kembali ke pantai sebelum dinyatakan aman oleh petugas berwenang.'},
+{name:'Gunung Meletus',sub:'Erupsi material vulkanik',ic:'🌋',desc:'Gunung meletus adalah keluarnya magma, gas, dan abu vulkanik dari kawah gunung api.',pre:'Pahami zona bahaya, siapkan masker serta kacamata pelindung, dan ikuti arahan petugas.',during:'Segera mengungsi dari zona larangan. Gunakan masker dan pelindung mata saat hujan abu.',post:'Kembali setelah aman, bersihkan abu dengan hati-hati, serta periksa sumber air.'},
+{name:'Banjir',sub:'Luapan air ke daratan',ic:'💧',desc:'Banjir adalah genangan air pada daratan akibat hujan lebat, luapan sungai, atau buruknya drainase.',pre:'Jaga kebersihan saluran air, simpan barang berharga di tempat tinggi, dan siapkan tas siaga.',during:'Matikan aliran listrik, pindah ke tempat tinggi, dan jangan menerobos arus banjir.',post:'Hindari air tercemar, bersihkan lumpur, dan pastikan instalasi listrik aman sebelum dinyalakan.'},
+{name:'Tanah Longsor',sub:'Gerakan massa tanah',ic:'⛰️',desc:'Tanah longsor adalah pergerakan massa tanah atau batuan menuruni lereng akibat gravitasi dan hujan.',pre:'Jaga tanaman penahan lereng, amati retakan tanah, dan kenali jalur evakuasi menjauhi tebing.',during:'Jika terdengar gemuruh atau tanah bergerak, segera menjauh dari jalur longsoran.',post:'Jauhi area longsor karena berpotensi terjadi longsor susulan.'}
+];
+const cards=[];
+[[-4.15,3.92],[-2.15,3.92],[-.15,3.92],[-3.15,2.58],[-1.15,2.58]].forEach((p,i)=>{
+  const d=disasters[i],g=new THREE.Group();g.position.set(p[0],p[1],-5.46);scene.add(g);
+  box(1.82,1.15,.14,M(0x1d5948),0,0,0,g);
+  const tx=makeText(d.ic+' '+d.name,1.7,.5,{bg:'#1d5948',sz:62});tx.position.set(0,.22,.08);g.add(tx);
+  const sb=makeText(d.sub,1.62,.26,{bg:'#245b4c',sz:34});sb.position.set(0,-.28,.08);g.add(sb);
+  const tr=new THREE.Mesh(new THREE.TorusGeometry(.12,.022,8,24),mats.gold);tr.position.set(.7,.4,.1);g.add(tr);
+  cards.push({g,d});
+});
+box(4.2,1.95,.12,M(0xe7e1d4),2.95,3.6,-5.42);
+const panelText=makeText('PILIH KARTU DI KIRI',3.95,1.72,{bg:'#e7e1d4',col:'#174a3b',sz:46});panelText.position.set(2.95,3.6,-5.34);scene.add(panelText);
+const simBtn=makeText('⚡ SIMULASI',1.95,.46,{bg:'#059669',sz:52});simBtn.position.set(1.9,2.3,-5.34);scene.add(simBtn);
+const quizBtn=makeText('🎯 KUIS 3D',1.95,.46,{bg:'#9b6b2f',sz:52});quizBtn.position.set(4.0,2.3,-5.34);scene.add(quizBtn);
+const visualBars=Array.from({length:18},(_,i)=>box(.08,.08,.08,mats.emerald,1.2+i*.2,1.9,-5.38));
+
+let diorama=new THREE.Group();diorama.position.set(2.95,4.82,-5.1);scene.add(diorama);
+function buildDiorama(i){
+  scene.remove(diorama);diorama=new THREE.Group();diorama.position.set(2.95,4.82,-5.1);scene.add(diorama);
+  diorama.add(new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,.1,32),mats.wood));
+  if(i===0){box(.58,.1,.58,mats.wood,0,.25,0,diorama);for(const x of[-.22,.22])for(const z of[-.22,.22])box(.05,.4,.05,mats.dark,x,.05,z,diorama);}
+  if(i===1){const w=new THREE.Mesh(new THREE.TorusGeometry(.45,.16,10,40),M(0x299ac2,{transparent:true,opacity:.85}));w.rotation.x=1.57;w.position.y=.25;diorama.add(w);}
+  if(i===2){cyl(.16,.5,.68,M(0x625047),0,.36,0,diorama);box(.24,.24,.24,M(0xef6c32,{emissive:0x682000}),0,.78,0,diorama);}
+  if(i===3)box(1.05,.22,.95,M(0x399dc0,{transparent:true,opacity:.7}),0,.18,0,diorama);
+  if(i===4){const h=new THREE.Mesh(new THREE.ConeGeometry(.58,.78,4),M(0x8a7657));h.position.y=.4;diorama.add(h);}
+}
+
+let active=-1,simActive=false,water=null,particles=null,arrows=[],quizMode=false,qStep=0,pts=0,bagOpen=false,lastTxt='';
+const qList=[
+  {q:'Kuis 1/3: Saat GEMPA BUMI di kelas, benda apa tempat berlindung terbaik? (Sentuh objeknya!)',t:'desk'},
+  {q:'Kuis 2/3: Lewat mana kita keluar kelas saat evakuasi? (Sentuh objeknya!)',t:'door'},
+  {q:'Kuis 3/3: Benda oranye apa di meja guru yang wajib dibawa saat darurat? (Sentuh objeknya!)',t:'bag'}
+];
+const toast=s=>{const e=document.getElementById('toast');e.textContent=s;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2800)};
+const chime=()=>{try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(660,a.currentTime);o.frequency.exponentialRampToValueAtTime(880,a.currentTime+.16);g.gain.setValueAtTime(.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.35);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.36);o.onended=()=>a.close()}catch(e){}};
+function speak(txt){
+  lastTxt=txt;if(!('speechSynthesis'in window))return;speechSynthesis.cancel();
+  const ch=txt.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[txt];let i=0;const r=Number(document.getElementById('speed').value);
+  (function nx(){if(i>=ch.length)return;const u=new SpeechSynthesisUtterance(ch[i++].trim());u.lang='id-ID';u.rate=r;u.onend=nx;speechSynthesis.speak(u)})();
+}
+function clearSim(){
+  simActive=false;if(water){scene.remove(water);water=null}if(particles){scene.remove(particles);particles=null}
+  arrows.forEach(a=>scene.remove(a));arrows=[];scene.position.set(0,0,0);
+}
+function selectDisaster(i){
+  quizMode=false;active=i;const d=disasters[i];
+  cards.forEach((c,j)=>{c.g.position.z=j===i?-5.1:-5.46;c.g.scale.setScalar(j===i?1.07:1)});
+  document.getElementById('info').style.display='block';
+  document.getElementById('infoTitle').textContent=d.ic+' '+d.name;
+  document.getElementById('infoText').textContent=`${d.desc}\n\n1. PRA-BENCANA:\n${d.pre}\n\n2. SAAT BENCANA:\n${d.during}\n\n3. PASCA-BENCANA:\n${d.post}`;
+  panelText.material.map.dispose();panelText.material.map=makeText(d.name.toUpperCase(),3.95,1.72,{bg:'#e7e1d4',col:'#174a3b',sz:54}).material.map;panelText.material.needsUpdate=true;
+  buildDiorama(i);chime();speak(`${d.name}. ${d.desc} Pra-bencana: ${d.pre} Saat bencana: ${d.during} Pasca-bencana: ${d.post}`);
+}
+function startSim(){
+  if(active<0){toast('Pilih kartu bencana di papan tulis dulu!');return}
+  clearSim();simActive=true;chime();
+  for(let i=0;i<5;i++){const a=new THREE.Mesh(new THREE.ConeGeometry(.24,.55,4),new THREE.MeshBasicMaterial({color:0x10b981}));a.rotation.z=-1.57;a.position.set(1.5+i*2,.3,3.8);scene.add(a);arrows.push(a)}
+  if(active===1||active===3){water=new THREE.Mesh(new THREE.BoxGeometry(21.4,.85,14.4),M(0x299ac2,{transparent:true,opacity:.55}));water.position.set(0,.35,1.5);scene.add(water)}
+  if(active===2||active===4){
+    const g=new THREE.BufferGeometry(),p=[];for(let i=0;i<400;i++)p.push((Math.random()-.5)*20,Math.random()*6.5,(Math.random()-.5)*13);
+    g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));particles=new THREE.Points(g,new THREE.PointsMaterial({color:active===2?0x64748b:0x78553a,size:.16}));scene.add(particles);
+  }
+  toast(`Simulasi ${disasters[active].name} aktif! Ikuti panah hijau ke pintu keluar.`);
+  speak(`Simulasi ${disasters[active].name} dimulai. Ikuti panah evakuasi hijau menuju pintu keluar.`);
+}
+function checkQuiz(t){
+  if(!quizMode)return;
+  if(t===qList[qStep].t){
+    pts+=10;chime();toast('Benar! +10 poin');qStep++;document.getElementById('score').textContent=`Skor: ${pts} / 30`;
+    if(qStep<qList.length){document.getElementById('infoText').textContent=qList[qStep].q;speak('Benar! '+qList[qStep].q)}
+    else{quizMode=false;document.getElementById('infoTitle').textContent='🏆 Kuis Selesai!';document.getElementById('infoText').textContent=`Skor akhir kamu: ${pts} dari 30.`;speak(`Kuis selesai dengan skor ${pts} dari 30.`)}
+  }else toast('Belum tepat, sentuh objek yang sesuai!');
+}
+
+let yaw=0,pitch=0,drag=false,lx=0,ly=0,mF=false,mB=false,down={x:0,y:0};
+const keys={};window.onkeydown=e=>keys[e.code]=true;window.onkeyup=e=>keys[e.code]=false;
+canvas.onpointerdown=e=>{drag=true;lx=down.x=e.clientX;ly=down.y=e.clientY};
+window.onpointermove=e=>{if(!drag)return;yaw-=(e.clientX-lx)*.0045;pitch=Math.max(-.85,Math.min(.85,pitch-(e.clientY-ly)*.0035));lx=e.clientX;ly=e.clientY};
+window.onpointerup=()=>drag=false;
+const bind=(id,fn)=>{const b=document.getElementById(id);b.onpointerdown=()=>fn(true);b.onpointerup=b.onpointerleave=()=>fn(false)};
+bind('forward',v=>mF=v);bind('back',v=>mB=v);
+
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
+canvas.onpointerup=e=>{
+  if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>10)return;
+  ptr.x=(e.clientX/innerWidth)*2-1;ptr.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(ptr,camera);
+  for(let i=0;i<cards.length;i++)if(ray.intersectObjects(cards[i].g.children,true).length)return selectDisaster(i);
+  if(ray.intersectObject(simBtn).length)return startSim();
+  if(ray.intersectObject(quizBtn).length){clearSim();quizMode=true;qStep=pts=0;chime();document.getElementById('info').style.display='block';document.getElementById('infoTitle').textContent='🎯 Mode Kuis 3D';document.getElementById('infoText').textContent=qList[0].q;document.getElementById('score').textContent='Skor: 0 / 30';return speak(qList[0].q)}
+  if(ray.intersectObjects(bag.children,true).length){
+    const hit=ray.intersectObjects(bagItems)[0];
+    if(hit&&hit.object.visible){const x=hit.object.userData.idx;document.getElementById('info').style.display='block';document.getElementById('infoTitle').textContent='🎒 '+iNames[x];document.getElementById('infoText').textContent=iDesc[x];return speak(`${iNames[x]}. ${iDesc[x]}`)}
+    bagOpen=!bagOpen;bagTop.position.y=bagOpen?.58:.36;bagItems.forEach(m=>m.visible=bagOpen);chime();toast(bagOpen?'Tas Siaga dibuka! Sentuh isinya.':'Tas Siaga ditutup.');return checkQuiz('bag');
+  }
+  if(ray.intersectObject(doorPanel).length){checkQuiz('door');if(!quizMode)toast('Pintu Evakuasi menuju titik kumpul aman.')}
+  for(const d of desks)if(ray.intersectObjects(d.children,true).length)return checkQuiz('desk');
 };
 
-const title = makeText('EDUKASI MITIGASI BENCANA', 8.2, 0.5, { bg: '#123f35', size: 56 });
-title.position.set(0, 4.62, -4.045);
-scene.add(title);
+document.getElementById('start').onclick=()=>{document.getElementById('intro').style.display='none';chime();speak('Selamat datang di ruang kelas Roblox edukasi mitigasi bencana. Ketuk salah satu kartu di papan tulis.')};
+document.getElementById('repeat').onclick=()=>lastTxt?speak(lastTxt):toast('Pilih materi dulu.');
+document.getElementById('stop').onclick=()=>{if('speechSynthesis'in window)speechSynthesis.cancel();clearSim();toast('Dihentikan.')};
+document.getElementById('closeInfo').onclick=()=>document.getElementById('info').style.display='none';
+document.getElementById('vr').onclick=async()=>{try{const s=await navigator.xr.requestSession('immersive-vr');renderer.xr.setSession(s)}catch(e){toast('Mode VR butuh headset WebXR.')}};
+window.onresize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)};
 
-// Jendela kiri + pemandangan
-const windows = [];
-for (let i = 0; i < 3; i++) {
-  const z = -2.2 + i * 2.8;
-  box(0.08, 2.15, 2.25, mats.darkWood, -7.84, 3.5, z);
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(2.05, 1.95), new THREE.MeshBasicMaterial({ color: 0x9bd3e5 }));
-  sky.rotation.y = Math.PI / 2;
-  sky.position.set(-7.78, 3.5, z);
-  scene.add(sky);
-  const treeMat = new THREE.MeshStandardMaterial({ color: 0x4c8c59 });
-  for (let j = 0; j < 3; j++) {
-    cyl(0.05, 0.08, 0.7, mats.darkWood, -7.68, 2.85, z - 0.65 + j * 0.6);
-    sphere(0.35, treeMat, -7.65, 3.3, z - 0.65 + j * 0.6);
-  }
-  windows.push(sky);
-}
+const clk=new THREE.Clock();
+renderer.setAnimationLoop(()=>{
+  const dt=clk.getDelta(),t=clk.getElapsedTime();
+  camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+  const sp=3.6*dt,fw=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),rt=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  if(mF||keys.KeyW||keys.ArrowUp)camera.position.addScaledVector(fw,sp);
+  if(mB||keys.KeyS||keys.ArrowDown)camera.position.addScaledVector(fw,-sp);
+  if(keys.KeyA||keys.ArrowLeft)camera.position.addScaledVector(rt,-sp);
+  if(keys.KeyD||keys.ArrowRight)camera.position.addScaledVector(rt,sp);
+  camera.position.x=Math.max(-9.5,Math.min(9.5,camera.position.x));camera.position.z=Math.max(-4.2,Math.min(8.2,camera.position.z));
 
-// Meja dan kursi siswa (posisi menapak rapi di lantai y=0)
-function addDesk(x, z) {
-  const g = new THREE.Group();
-  g.userData.quizTarget = 'desk';
-  scene.add(g);
-  // Meja
-  box(1.35, 0.08, 0.72, mats.wood, x, 0.76, z, g);
-  for (const dx of [-0.56, 0.56]) {
-    for (const dz of [-0.28, 0.28]) {
-      box(0.07, 0.72, 0.07, mats.darkWood, x + dx, 0.36, z + dz, g);
-    }
-  }
-  // Kursi di belakang meja
-  box(0.56, 0.06, 0.52, mats.wood, x, 0.45, z + 0.58, g);
-  for (const dx of [-0.22, 0.22]) {
-    for (const dz of [-0.2, 0.2]) {
-      box(0.06, 0.42, 0.06, mats.darkWood, x + dx, 0.21, z + 0.58 + dz, g);
-    }
-  }
-  box(0.56, 0.38, 0.06, mats.wood, x, 0.78, z + 0.81, g);
-  for (const dx of [-0.22, 0.22]) {
-    box(0.06, 0.45, 0.06, mats.darkWood, x + dx, 0.65, z + 0.81, g);
-  }
-  return g;
-}
+  diorama.rotation.y+=dt*.7;
+  const spk='speechSynthesis'in window&&speechSynthesis.speaking;
+  visualBars.forEach((b,i)=>b.scale.y=spk?1+Math.abs(Math.sin(t*8+i))*4:1);
+  if(spk){teacher.rA.rotation.x=-.6+Math.sin(t*7)*.45;teacher.lA.rotation.x=Math.cos(t*5)*.25;teacher.hd.rotation.x=Math.sin(t*9)*.08}
+  else{teacher.rA.rotation.x=Math.sin(t*2)*.08;teacher.lA.rotation.x=-Math.sin(t*2)*.08;teacher.hd.rotation.y=Math.sin(t*1.2)*.15}
+  students.forEach((s,i)=>s.hd.rotation.y=Math.sin(t*1.5+i)*.18);
 
-const desks = [];
-for (let r = 0; r < 2; r++) {
-  for (let c = 0; c < 3; c++) {
-    desks.push(addDesk(-3.8 + c * 3.8, 0.4 + r * 2.3));
-  }
-}
-
-// Meja guru
-const teacherTable = new THREE.Group();
-teacherTable.userData.quizTarget = 'table';
-scene.add(teacherTable);
-box(2.0, 0.12, 0.95, mats.wood, 5.4, 0.82, -2.3, teacherTable);
-for (const x of [4.55, 6.25]) {
-  for (const z of [-2.65, -1.95]) {
-    box(0.09, 0.76, 0.09, mats.darkWood, x, 0.38, z, teacherTable);
-  }
-}
-
-// Tas siaga bencana di atas meja guru
-const bag = new THREE.Group();
-bag.position.set(5.4, 1.18, -2.3);
-scene.add(bag);
-const orange = new THREE.MeshStandardMaterial({ color: 0xef7d24, roughness: 0.8 });
-const bagBody = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.6, 0.3), orange);
-bagBody.castShadow = true;
-bag.add(bagBody);
-const bagTop = box(0.56, 0.12, 0.34, orange, 0, 0.34, 0, bag);
-const bagItems = [];
-const itemNames = ['Kotak P3K', 'Senter LED', 'Peluit Darurat', 'Air & Makanan', 'Dokumen Penting', 'Radio Portabel'];
-const itemDesc = [
-  'Pertolongan pertama untuk luka ringan dan kebutuhan medis awal.',
-  'Senter membantu penerangan saat listrik padam.',
-  'Peluit digunakan untuk memberi tanda dan meminta bantuan.',
-  'Air minum dan makanan tahan lama menjaga kebutuhan dasar.',
-  'Simpan salinan dokumen penting dalam wadah kedap air.',
-  'Radio membantu menerima informasi resmi saat jaringan terganggu.'
-];
-const itemColors = [0xef4444, 0xfacc15, 0x38bdf8, 0x22c55e, 0xf8fafc, 0xa855f7];
-itemNames.forEach((name, idx) => {
-  const m = new THREE.Mesh(
-    new THREE.BoxGeometry(0.16, 0.16, 0.16),
-    new THREE.MeshStandardMaterial({ color: itemColors[idx] })
-  );
-  m.position.set((idx - 2.5) * 0.26, 0.65, 0);
-  m.visible = false;
-  m.userData = { itemIdx: idx };
-  bag.add(m);
-  bagItems.push(m);
+  if(simActive){
+    teacher.g.position.y=Math.abs(Math.sin(t*10))*.28;teacher.lA.rotation.z=-2.4;teacher.rA.rotation.z=2.4;
+    if(active===0){scene.position.x=Math.sin(t*38)*.08;scene.position.y=Math.cos(t*42)*.04}
+    if(water)water.position.y=.35+Math.sin(t*2.5)*.12;
+    if(particles)particles.position.y=-((t*1.5)%2);
+    arrows.forEach((a,i)=>a.position.y=.3+Math.sin(t*5+i)*.08);
+  }else{teacher.g.position.y=teacher.lA.rotation.z=teacher.rA.rotation.z=0}
+  renderer.render(scene,camera);
 });
-
-// Pintu dan denah evakuasi
-box(1.5, 2.7, 0.12, mats.darkWood, 7.82, 1.35, 3.2);
-box(1.25, 2.45, 0.05, new THREE.MeshStandardMaterial({ color: 0x789b83 }), 7.74, 1.35, 3.2);
-const doorPanel = box(0.05, 2.4, 0.9, new THREE.MeshStandardMaterial({ color: 0x4b775f }), 7.65, 1.3, 3.2);
-doorPanel.userData.quizTarget = 'door';
-const mapBoard = box(1.55, 1.15, 0.12, mats.emerald, 7.82, 3.5, -0.5);
-const mapTxt = makeText('DENAH EVAKUASI', 1.4, 0.9, { bg: '#e6f2e7', color: '#07543c', size: 80 });
-mapTxt.rotation.y = -Math.PI / 2;
-mapTxt.position.set(7.74, 3.5, -0.5);
-scene.add(mapTxt);
-
-// Jam dinding
-cyl(0.42, 0.42, 0.12, mats.cream, 0, 5.18, -4.0);
-const clockFace = new THREE.Mesh(new THREE.CircleGeometry(0.36, 32), new THREE.MeshBasicMaterial({ color: 0xfaf7eb }));
-clockFace.position.set(0, 5.18, -3.92);
-scene.add(clockFace);
-box(0.025, 0.26, 0.025, mats.black, 0, 5.24, -3.88);
-box(0.2, 0.025, 0.025, mats.black, 0.07, 5.15, -3.88);
-
-// Lampu gantung
-const lamps = [];
-for (const x of [-4, 0, 4]) {
-  const g = new THREE.Group();
-  g.position.set(x, 5.85, 0.5);
-  scene.add(g);
-  cyl(0.025, 0.025, 0.45, mats.darkWood, 0, -0.22, 0, g);
-  sphere(0.2, new THREE.MeshStandardMaterial({ color: 0xffe7a8, emissive: 0x6d4d13 }), 0, -0.48, 0, g);
-  lamps.push(g);
-}
-
-// Guru 3D prosedural
-const teacher = new THREE.Group();
-teacher.position.set(5.6, 0, -3.35);
-teacher.rotation.y = -0.35;
-scene.add(teacher);
-const skin = new THREE.MeshStandardMaterial({ color: 0xb87954 });
-const tie = new THREE.MeshStandardMaterial({ color: 0x059669 });
-box(0.68, 0.95, 0.35, mats.black, 0, 1.38, 0, teacher);
-sphere(0.24, skin, 0, 2.08, 0, teacher);
-const hair = sphere(0.25, mats.black, 0, 2.24, 0, teacher);
-hair.scale.set(1, 0.45, 1);
-box(0.16, 0.52, 0.05, mats.white, 0, 1.54, 0.2, teacher);
-const tieObj = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.42, 4), tie);
-tieObj.position.set(0, 1.54, 0.25);
-tieObj.rotation.x = Math.PI;
-teacher.add(tieObj);
-for (const x of [-0.38, 0.38]) {
-  const arm = box(0.16, 0.72, 0.18, mats.black, x, 1.44, 0, teacher);
-  arm.rotation.z = x < 0 ? -0.12 : 0.25;
-  sphere(0.09, skin, x + (x < 0 ? -0.04 : 0.04), 1.05, 0.04, teacher);
-}
-for (const x of [-0.16, 0.16]) {
-  box(0.21, 0.85, 0.24, mats.black, x, 0.48, 0, teacher);
-  box(0.26, 0.1, 0.38, mats.black, x, 0.05, 0.06, teacher);
-}
-for (const x of [-0.11, 0.11]) {
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.02, 8, 20), mats.black);
-  ring.position.set(x, 2.11, 0.21);
-  teacher.add(ring);
-}
-const jaw = sphere(0.11, skin, 0, 1.96, 0.09, teacher);
-jaw.scale.y = 0.35;
-
-// Materi 5 Bencana
-const disasters = [
-  {
-    name: 'Gempa Bumi',
-    sub: 'Getaran permukaan bumi',
-    icon: '〰',
-    desc: 'Gempa bumi adalah getaran atau guncangan pada permukaan bumi akibat pelepasan energi dari dalam bumi, umumnya karena pergerakan sesar atau aktivitas tektonik.',
-    pre: 'Kenali jalur evakuasi dan titik kumpul. Kencangkan lemari, siapkan tas siaga, serta ketahui tempat berlindung yang kokoh.',
-    during: 'Tetap tenang. Lakukan Drop, Cover, Hold On: merunduk, berlindung di bawah meja kokoh, dan berpegangan. Jauhi kaca serta benda yang mudah jatuh.',
-    post: 'Setelah guncangan berhenti, keluar melalui jalur aman. Waspadai gempa susulan, jangan masuk bangunan rusak, dan ikuti informasi resmi.'
-  },
-  {
-    name: 'Tsunami',
-    sub: 'Gelombang laut besar',
-    icon: '🌊',
-    desc: 'Tsunami adalah rangkaian gelombang laut yang terjadi akibat gangguan besar di dasar laut, seperti gempa bawah laut, longsoran, atau aktivitas vulkanik.',
-    pre: 'Ketahui peta bahaya dan jalur menuju tempat tinggi. Ikuti edukasi serta latihan evakuasi tsunami.',
-    during: 'Jika merasakan gempa kuat atau lama di wilayah pesisir, segera menjauh dari pantai menuju tempat tinggi tanpa menunggu peringatan tambahan.',
-    post: 'Jangan kembali ke pantai sebelum ada pernyataan aman dari pihak berwenang. Waspadai gelombang susulan dan bantu kelompok rentan.'
-  },
-  {
-    name: 'Gunung Meletus',
-    sub: 'Erupsi material vulkanik',
-    icon: '🌋',
-    desc: 'Gunung meletus adalah peristiwa keluarnya magma, gas, abu, dan material vulkanik dari dalam bumi melalui kawah atau rekahan gunung api.',
-    pre: 'Pahami peta kawasan rawan bencana, siapkan masker dan kacamata pelindung, serta ikuti arahan evakuasi dari petugas.',
-    during: 'Patuhi zona larangan dan segera mengungsi sesuai instruksi. Saat hujan abu, gunakan masker dan pelindung mata serta berlindung di dalam ruangan.',
-    post: 'Kembali hanya setelah dinyatakan aman. Bersihkan abu dengan cara yang tidak membuatnya beterbangan dan periksa kondisi atap serta sumber air.'
-  },
-  {
-    name: 'Banjir',
-    sub: 'Luapan air ke daratan',
-    icon: '💧',
-    desc: 'Banjir adalah kondisi ketika air menggenangi wilayah yang biasanya kering akibat hujan lebat, luapan sungai, pasang, atau buruknya drainase.',
-    pre: 'Jaga saluran air, kenali daerah rawan, simpan dokumen dan alat elektronik di tempat lebih tinggi, serta siapkan tas siaga.',
-    during: 'Matikan listrik bila aman dilakukan. Bergerak ke tempat lebih tinggi, hindari arus dan kabel listrik, serta jangan menerobos genangan dalam.',
-    post: 'Kembali setelah diizinkan. Hindari air tercemar, bersihkan area terdampak, serta periksa keamanan listrik dan struktur bangunan.'
-  },
-  {
-    name: 'Tanah Longsor',
-    sub: 'Gerakan massa tanah',
-    icon: '⛰️',
-    desc: 'Tanah longsor adalah gerakan massa tanah atau batuan menuruni lereng karena gravitasi, sering dipicu hujan lebat atau kondisi lereng labil.',
-    pre: 'Hindari pemotongan lereng sembarangan, jaga vegetasi, amati retakan tanah, serta kenali jalur evakuasi menjauhi lereng.',
-    during: 'Jika terdengar suara gemuruh atau terlihat gerakan tanah, segera menjauh dari arah longsoran menuju tempat aman.',
-    post: 'Jauhi lokasi longsor karena longsor susulan dapat terjadi. Ikuti arahan petugas dan jangan kembali sebelum dinyatakan aman.'
-  }
-];
-
-// Kartu bencana di sisi kiri papan tulis
-const cards = [];
-const cardPositions = [
-  [-3.45, 3.72],
-  [-1.75, 3.72],
-  [-0.05, 3.72],
-  [-2.6, 2.48],
-  [-0.9, 2.48]
-];
-
-disasters.forEach((d, i) => {
-  const g = new THREE.Group();
-  g.position.set(cardPositions[i][0], cardPositions[i][1], -3.98);
-  scene.add(g);
-  box(1.56, 1.05, 0.14, new THREE.MeshStandardMaterial({ color: 0x1d5948, metalness: 0.1 }), 0, 0, 0, g);
-  const tex = makeText(d.icon + ' ' + d.name, 1.46, 0.45, { bg: '#1d5948', size: 62 });
-  tex.position.set(0, 0.2, 0.08);
-  g.add(tex);
-  const sub = makeText(d.sub, 1.38, 0.24, { bg: '#245b4c', size: 34 });
-  sub.position.set(0, -0.26, 0.08);
-  g.add(sub);
-  const tor = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.022, 8, 24), mats.gold);
-  tor.position.set(0.6, 0.36, 0.1);
-  g.add(tor);
-  cards.push({ g, tor, data: d, baseZ: -3.98 });
-});
-
-// Panel deskripsi & tombol di sisi kanan papan
-box(3.65, 1.75, 0.12, new THREE.MeshStandardMaterial({ color: 0xe7e1d4 }), 2.45, 3.42, -3.94);
-const panelText = makeText('PILIH KARTU DI KIRI', 3.45, 1.55, { bg: '#e7e1d4', color: '#174a3b', size: 46 });
-panelText.position.set(2.45, 3.42, -3.86);
-scene.add(panelText);
-
-const simBtn = makeText('⚡ SIMULASI', 1.7, 0.42, { bg: '#059669', size: 52 });
-simBtn.position.set(1.55, 2.25, -3.86);
-scene.add(simBtn);
-
-const quizBtn = makeText('🎯 KUIS 3D', 1.7, 0.42, { bg: '#9b6b2f', size: 52 });
-quizBtn.position.set(3.35, 2.25, -3.86);
-scene.add(quizBtn);
-
-const visualBars = [];
-for (let i = 0; i < 16; i++) {
-  const b = box(0.08, 0.08, 0.08, mats.emerald, 0.95 + i * 0.2, 1.9, -3.9);
-  visualBars.push(b);
-}
-
-// Diorama di atas panel kanan
-let diorama = new THREE.Group();
-diorama.position.set(2.45, 4.5, -3.65);
-scene.add(diorama);
-function clearDiorama() {
-  scene.remove(diorama);
-  diorama = new THREE.Group();
-  diorama.position.set(2.45, 4.5, -3.65);
-  scene.add(diorama);
-}
-function buildDiorama(index) {
-  clearDiorama();
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.1, 32), mats.wood);
-  diorama.add(base);
-  if (index === 0) {
-    box(0.55, 0.1, 0.55, mats.wood, 0, 0.25, 0, diorama);
-    for (const x of [-0.2, 0.2]) for (const z of [-0.2, 0.2]) box(0.05, 0.4, 0.05, mats.darkWood, x, 0.05, z, diorama);
-  }
-  if (index === 1) {
-    const w = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.15, 10, 40), new THREE.MeshStandardMaterial({ color: 0x299ac2, transparent: true, opacity:
+})();
+</script>
+</body>
+</html>
